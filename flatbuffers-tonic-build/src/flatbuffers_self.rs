@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{ffi::OsStr, path::Path};
 
 use flatbuffers_util::reflect::flatc_command;
 
@@ -11,22 +11,10 @@ where
     }
 
     println!("cargo:rerun-if-env-changed=FLATC_PATH");
+    println!("cargo:rerun-if-env-changed=FLATC_SKIP_VERSION_CHECK");
     let output_dir = std::env::var_os("OUT_DIR").ok_or("OUT_DIR is not set")?;
-    let version = flatc_command()
-        .arg("--version")
-        .output()
-        .map_err(|err| format!("failed to run flatc --version: {err}"))?;
-    if !version.status.success() {
-        return Err(format!(
-            "flatc --version failed ({}): {}",
-            version.status,
-            String::from_utf8_lossy(&version.stderr).trim()
-        )
-        .into());
-    }
-    let version = String::from_utf8_lossy(&version.stdout);
-    if !version.trim().starts_with("flatc version 26.") {
-        return Err(format!("flatc 26 is required; got {:?}", version.trim()).into());
+    if std::env::var_os("FLATC_SKIP_VERSION_CHECK").as_deref() != Some(OsStr::new("1")) {
+        check_flatc_version()?;
     }
 
     // Generate each schema separately to avoid flatc's multi-file generation issues.
@@ -46,6 +34,30 @@ where
             return Err(format!("flatc failed for {} ({status})", path.display()).into());
         }
         println!("cargo:rerun-if-changed={}", path.display());
+    }
+    Ok(())
+}
+
+fn check_flatc_version() -> Result<(), Box<dyn std::error::Error>> {
+    let version = flatc_command()
+        .arg("--version")
+        .output()
+        .map_err(|err| format!("failed to run flatc --version: {err}"))?;
+    if !version.status.success() {
+        return Err(format!(
+            "flatc --version failed ({}): {}",
+            version.status,
+            String::from_utf8_lossy(&version.stderr).trim()
+        )
+        .into());
+    }
+    let version = String::from_utf8_lossy(&version.stdout);
+    if !version.trim().starts_with("flatc version 26.") {
+        return Err(format!(
+            "flatc 26 is required by default; got {:?}. Set FLATC_SKIP_VERSION_CHECK=1 to use a different version at your own risk",
+            version.trim()
+        )
+        .into());
     }
     Ok(())
 }
