@@ -10,8 +10,11 @@ Experimental implementation of using [flatbuffers](https://github.com/google/fla
 ## Get started
 The usage is almost the same as tonic with prost.
 
-Install [`flatc` 26.12.11](https://github.com/google/flatbuffers/releases/tag/v26.12.11).
+Install `flatc` 26.x ([26.12.11 is tested](https://github.com/google/flatbuffers/releases/tag/v26.12.11)).
 Put it on `PATH` or set `FLATC_PATH` to the compiler executable.
+To try a different major version, set `FLATC_SKIP_VERSION_CHECK=1` before running Cargo.
+This skips the build helper's version check but does not guarantee that the generated
+code is compatible with the Rust runtime.
 
 Add deps to your cargo.toml
 ```toml
