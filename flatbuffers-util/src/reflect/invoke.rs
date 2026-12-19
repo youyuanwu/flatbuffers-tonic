@@ -1,10 +1,31 @@
 use std::{
     fs,
     path::{Path, PathBuf},
+    process::Command,
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use crate::ownedfb::OwnedFB;
+use flatbuffers_reflection::reflection::{Schema, root_as_schema, root_as_schema_unchecked};
+
+/// Owned, verified BFBS data for the reflection crate's FlatBuffers runtime.
+pub struct OwnedSchema {
+    buf: Vec<u8>,
+}
+
+impl OwnedSchema {
+    pub fn get_ref(&self) -> Schema<'_> {
+        // SAFETY: compile_reflection_schema verifies the buffer before storing it.
+        unsafe { root_as_schema_unchecked(&self.buf) }
+    }
+
+    pub fn get_slice(&self) -> &[u8] {
+        &self.buf
+    }
+
+    pub fn into_bytes(self) -> bytes::Bytes {
+        self.buf.into()
+    }
+}
 
 fn get_temp_subdir_name(prefix: &str) -> String {
     let timestamp = SystemTime::now()
@@ -22,11 +43,8 @@ fn get_flatbuffers_util_temp_dir() -> PathBuf {
 }
 
 /// Use temp dir $TEMP/flatbuffers_util_bfbs/<file_stem>_<timestamp>_<pid>/<file_stem>.bfbs
-/// to store the generated bfbs file, then read it back into an OwnedFB<Schema>
-pub fn compile_reflection_schema(
-    fbs_path: &Path,
-) -> crate::ownedfb::OwnedFB<flatbuffers_reflection::reflection::Schema<'static>> {
-    let flatc_path = ensure_flatc();
+/// to store the generated bfbs file, then read and verify it.
+pub fn compile_reflection_schema(fbs_path: &Path) -> OwnedSchema {
     // out file has a different extension
     let fbs_file_name = fbs_path
         .file_stem()
@@ -38,14 +56,10 @@ pub fn compile_reflection_schema(
     let temp_full_dir = get_flatbuffers_util_temp_dir().join(temp_subdir);
     fs::create_dir_all(&temp_full_dir).expect("Failed to create temp dir");
 
-    let status = std::process::Command::new(flatc_path)
-        .args([
-            "--binary",
-            "--schema",
-            "-o",
-            temp_full_dir.to_str().unwrap(),
-            fbs_path.to_str().unwrap(),
-        ])
+    let status = flatc_command()
+        .args(["--binary", "--schema", "-o"])
+        .arg(&temp_full_dir)
+        .arg(fbs_path)
         .status()
         .expect("Failed to execute flatc for reflection schema generation");
     assert!(
@@ -58,32 +72,14 @@ pub fn compile_reflection_schema(
 
     // Read the temp file
     let schema_data = fs::read(&schema_file_path).expect("Failed to read schema file");
-    let schema = OwnedFB::new_from_vec(schema_data, 0).expect("Failed to create OwnedFB");
+    root_as_schema(&schema_data).expect("Failed to verify reflection schema");
 
     // remove temp file
     let _ = fs::remove_dir_all(temp_full_dir);
-    schema
+    OwnedSchema { buf: schema_data }
 }
 
-/// Returns the flatc that can be executed
-pub fn ensure_flatc() -> String {
-    // execute `flatc --version` to ensure flatc is available
-    let status = std::process::Command::new("flatc")
-        .arg("--version")
-        .status();
-    if status.is_ok() && status.unwrap().success() {
-        return "flatc".to_string();
-    }
-
-    // read the env var FLATC_PATH
-    let flatc_path =
-        std::env::var("FLATC_PATH").expect("FLATC_PATH environment variable is not set");
-    let flatc_path = PathBuf::from(flatc_path);
-    assert!(flatc_path.exists(), "FLATC_PATH does not exist");
-    // execute the flatc at the path
-    let status = std::process::Command::new(&flatc_path)
-        .arg("--version")
-        .status();
-    assert!(status.is_ok(), "Failed to execute flatc at FLATC_PATH");
-    flatc_path.to_str().unwrap().to_string()
+/// Use `FLATC_PATH` when set; otherwise look up `flatc` on `PATH`.
+pub fn flatc_command() -> Command {
+    Command::new(std::env::var_os("FLATC_PATH").unwrap_or_else(|| "flatc".into()))
 }

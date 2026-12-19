@@ -11,11 +11,10 @@ package.categories = ["web-programming", "network-programming"]
 package.keywords = ["flatbuffers", "gRPC", "tonic"]
 
 [workspace.dependencies]
-flatbuffers = { version = ">=25.2.10,<26" }
+flatbuffers = "26.12.11"
 tonic = { version = "0.14" }
 tonic-build = "0.14"
 tonic-prost-build = "0.14"
-flatbuffers-build = { version = "0.2.3"}
 flatbuffers-reflection = "0.1"
 bytes = "1"
 tokio = { version = "1", features = ["macros", "time"] }

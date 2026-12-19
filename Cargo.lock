@@ -152,12 +152,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "flatbuffers-build"
-version = "0.2.4+flatc-25.12.19"
+name = "flatbuffers"
+version = "26.12.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2859e0a9c8f4ea7ba413bb92c799559b78215976bb74dad2f5f618fad8fce50"
+checksum = "2b0b29c95a6f9bbe80ede8bc6954f7d58185a9efa2b6de5d37f5fc4234c52a60"
 dependencies = [
- "thiserror",
+ "bitflags",
+ "rustc_version",
 ]
 
 [[package]]
@@ -167,7 +168,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3c29b83e11dbe84a256acfb8f3ea3637204a6b1b08257cbf1b7dfd48f8ef0904"
 dependencies = [
  "anyhow",
- "flatbuffers",
+ "flatbuffers 25.12.19",
  "num-traits",
  "thiserror",
 ]
@@ -177,7 +178,7 @@ name = "flatbuffers-tonic"
 version = "0.1.2"
 dependencies = [
  "bytes",
- "flatbuffers",
+ "flatbuffers 26.12.11",
  "flatbuffers-util",
  "tonic",
 ]
@@ -186,7 +187,6 @@ dependencies = [
 name = "flatbuffers-tonic-build"
 version = "0.1.2"
 dependencies = [
- "flatbuffers-build",
  "flatbuffers-util",
  "heck",
  "prettyplease 0.3.0",
@@ -202,7 +202,7 @@ name = "flatbuffers-tonic-tests"
 version = "0.1.0"
 dependencies = [
  "bytes",
- "flatbuffers",
+ "flatbuffers 26.12.11",
  "flatbuffers-tonic",
  "flatbuffers-tonic-build",
  "flatbuffers-util",
@@ -217,7 +217,7 @@ name = "flatbuffers-util"
 version = "0.1.2"
 dependencies = [
  "bytes",
- "flatbuffers",
+ "flatbuffers 26.12.11",
  "flatbuffers-reflection",
 ]
 
