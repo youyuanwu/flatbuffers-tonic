@@ -1,12 +1,11 @@
 [workspace]
 resolver = "2"
-members = [ "flatbuffers-tonic-build", "flatbuffers-util","flatbuffers-tonic", "flatbuffers-tonic-tests"]
+members = [ "flatbuffers-tonic-build", "flatbuffers-util","flatbuffers-tonic", "flatbuffers-tonic-tests", "xtask"]
 package.edition = "2024"
 package.authors = [ "youyuanwu@outlook.com" ]
 package.documentation = "https://docs.rs/flatbuffers-tonic/latest/flatbuffers_tonic/"
 package.repository = "https://github.com/youyuanwu/flatbuffers-tonic"
 package.license = "MIT"
-package.readme = "./README.md"
 package.categories = ["web-programming", "network-programming"]
 package.keywords = ["flatbuffers", "gRPC", "tonic"]
 
@@ -26,7 +25,6 @@ prettyplease = "0.3"
 syn = { version = "3"}
 heck = "0.5"
 
-flatbuffers-tonic = { version = "0.1", path = "flatbuffers-tonic" }
-flatbuffers-tonic-tests = { version = "0.1", path = "flatbuffers-tonic-tests" }
-flatbuffers-util = { version = "0.1", path = "flatbuffers-util" , features = ["reflect"] , default-features = false}
-flatbuffers-tonic-build = { version = "0.1", path = "flatbuffers-tonic-build" }
+flatbuffers-tonic = { version = "0.2", path = "flatbuffers-tonic" }
+flatbuffers-util = { version = "0.2", path = "flatbuffers-util" , features = ["reflect"] , default-features = false}
+flatbuffers-tonic-build = { version = "0.2", path = "flatbuffers-tonic-build" }
