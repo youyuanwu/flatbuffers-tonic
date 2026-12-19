@@ -1,6 +1,9 @@
 name: build
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
   build:
@@ -13,44 +16,26 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - name: Install rust stable
-      uses: dtolnay/rust-toolchain@stable
+    - name: Install rust
+      uses: actions-rust-lang/setup-rust-toolchain@v2
       with:
-        toolchain: 1.90.0
         components: rustfmt, clippy
+        build-warnings: deny
     
     # - uses: taiki-e/install-action@protoc
 
-    - name: Determine flatc version
+    - uses: taiki-e/install-action@just
+
+    # xtask derives the flatc version from Cargo.toml and checks the pinned SHA-256.
+    - name: Install flatc
       shell: bash
       run: |
-        FLATC_VERSION=$(sed -nE '/^[[:space:]]*\[workspace\.dependencies\]/,/^[[:space:]]*\[/s/^[[:space:]]*flatbuffers[[:space:]]*=[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)"[[:space:]]*(#.*)?$/\1/p' Cargo.toml)
-        if [[ ! "$FLATC_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          echo 'Expected a FlatBuffers version in "X.Y.Z" format in [workspace.dependencies] in Cargo.toml' >&2
-          exit 1
-        fi
-        echo "FLATC_VERSION=$FLATC_VERSION" >> "$GITHUB_ENV"
+        just install-flatc
+        echo "FLATC_PATH=$(just flatc-path)" >> "$GITHUB_ENV"
 
-    # install flatc
-    - name: Install flatc windows
-      if: runner.os == 'Windows'
-      shell: pwsh
-      run: |
-        $zip = "$env:TEMP\flatc.zip"
-        $dir = "$env:TEMP\flatc"
-        Invoke-WebRequest -Uri "https://github.com/google/flatbuffers/releases/download/v$env:FLATC_VERSION/Windows.flatc.binary.zip" -OutFile $zip
-        Expand-Archive -Path $zip -DestinationPath $dir -Force
-        echo $dir >> $env:GITHUB_PATH
-    
-    - name: Install flatc ubuntu
-      if: runner.os == 'Linux'
-      run: |
-        wget https://github.com/google/flatbuffers/releases/download/v${FLATC_VERSION}/Linux.flatc.binary.clang++-18.zip
-        unzip Linux.flatc.binary.clang++-18.zip
-        sudo mv flatc /usr/local/bin/
-    
     - name: Check flatc version
-      run: flatc --version
+      shell: bash
+      run: '"$FLATC_PATH" --version'
 
     - uses: taiki-e/install-action@cargo-llvm-cov
 
@@ -70,10 +55,10 @@ jobs:
       run: cargo test --all -- --nocapture
 
     - name: Run llvm-cov
-      run: cargo llvm-cov --codecov --output-path codecov.json --include-build-script --ignore-filename-regex "flatbuffers-tonic-tests.*"
+      run: cargo llvm-cov --codecov --output-path codecov.json --include-build-script --ignore-filename-regex "flatbuffers-tonic-tests.*|xtask.*"
 
     - name: Show cov summary
-      run: cargo llvm-cov report --summary-only --include-build-script --ignore-filename-regex "flatbuffers-tonic-tests.*"
+      run: cargo llvm-cov report --summary-only --include-build-script --ignore-filename-regex "flatbuffers-tonic-tests.*|xtask.*"
 
     - name: Skip Codecov upload without token
       if: ${{ env.CODECOV_TOKEN == '' }}
