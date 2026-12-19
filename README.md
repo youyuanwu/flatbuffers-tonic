@@ -10,11 +10,14 @@ Experimental implementation of using [flatbuffers](https://github.com/google/fla
 ## Get started
 The usage is almost the same as tonic with prost.
 
+Install [`flatc` 26.12.11](https://github.com/google/flatbuffers/releases/tag/v26.12.11).
+Put it on `PATH` or set `FLATC_PATH` to the compiler executable.
+
 Add deps to your cargo.toml
 ```toml
 [dependencies]
 flatbuffers-tonic = { version = "*" }
-flatbuffers = { version = "*" }
+flatbuffers = "26.12.11"
 
 [build-dependencies]
 flatbuffers-tonic-build = { version = "*" }

@@ -21,4 +21,3 @@ proc-macro2.workspace = true
 prettyplease.workspace = true
 syn.workspace = true
 heck.workspace = true
-flatbuffers-build.workspace = true
